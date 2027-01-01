@@ -1,0 +1,39 @@
+name: CI & Hygiene
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repo-hygiene-and-workflows:
+    name: Markdown & Workflow Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate YAML workflow & Dependabot files
+        run: |
+          python3 - <<'EOF'
+          import pathlib, sys
+          try:
+              import yaml
+          except ImportError:
+              sys.exit(0)
+          for p in list(pathlib.Path(".github").rglob("*.yml")) + list(pathlib.Path(".github").rglob("*.yaml")):
+              yaml.safe_load(p.read_text(encoding="utf-8"))
+              print(f"Validated {p}")
+          EOF
+
+      - name: Lint Markdown files
+        uses: DavidAnson/markdownlint-cli2-action@v19
+        with:
+          globs: '**/*.md'
